@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Modern Pro Calculator</title>
+    <style>
+        :root {
+            /* Light Theme Variables */
+            --bg-gradient: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            --calc-bg: rgba(255, 255, 255, 0.85);
+            --display-bg: rgba(240, 242, 245, 0.9);
+            --text-primary: #2d3436;
+            --text-secondary: #636e72;
+            --btn-bg: #ffffff;
+            --btn-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            --btn-hover: #f1f2f6;
+            --btn-active: #dfe6e9;
+            --accent-color: #0984e3;
+            --accent-hover: #74b9ff;
+            --accent-text: #ffffff;
+            --operator-color: #6c5ce7;
+            --operator-hover: #a29bfe;
+            --danger-color: #d63031;
+            --danger-hover: #ff7675;
+            --history-border: rgba(0,0,0,0.1);
+        }
+
+        [data-theme="dark"] {
+            /* Dark Theme Variables */
+            --bg-gradient: linear-gradient(135deg, #1e272e 0%, #000000 100%);
+            --calc-bg: rgba(30, 39, 46, 0.9);
+            --display-bg: rgba(0, 0, 0, 0.5);
+            --text-primary: #dfe6e9;
+            --text-secondary: #b2bec3;
+            --btn-bg: #2d3436;
+            --btn-shadow: 0 4px 6px rgba(0,0,0,0.3);
+            --btn-hover: #353b48;
+            --btn-active: #1e272e;
+            --accent-color: #00cec9;
+            --accent-hover: #81ecec;
+            --accent-text: #2d3436;
+            --operator-color: #fdcb6e;
+            --operator-hover: #ffeaa7;
+            --operator-text: #2d3436;
+            --danger-color: #ff7675;
+            --danger-hover: #fab1a0;
+            --history-border: rgba(255,255,255,0.1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            transition: background-color 0.3s ease, color 0.3s ease, transform 0.1s ease;
+        }
+
+        body {
+            height: 100vh;
+            width: 100vw;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: var(--bg-gradient);
+            overflow: hidden;
+        }
+
+        /* Main Container */
+        .app-container {
+            display: flex;
+            gap: 20px;
+            max-width: 900px;
+            width: 100%;
+            height: 90vh;
+            padding: 20px;
+            justify-content: center;
+            align-items: stretch;
+        }
+
+        /* Calculator Body */
+        .calculator {
+            background: var(--calc-bg);
+            backdrop-filter: blur(10px);
+            border-radius: 24px;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.15);
+            width: 100%;
+            max-width: 400px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            position: relative;
+            z-index: 2;
+        }
+
+        /* Header / Tools */
+        .calc-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 20px 0;
+        }
+
+        .app-title {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            font-weight: 600;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+
+        .icon-btn {
+            background: none;
+            border: none;
+            cursor: pointer;
+            color: var(--text-secondary);
+            font-size: 1.2rem;
+            padding: 5px;
+            border-radius: 50%;
+        }
+        .icon-btn:hover { color: var(--text-primary); background: var(--btn-hover); }
+
+        /* Display Screen */
+        .display {
+            background: var(--display-bg);
+            margin: 15px 20px;
+            padding: 20px;
+            border-radius: 16px;
+            text-align: right;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            word-wrap: break-word;
+            word-break: break-all;
+            min-height: 120px;
+            box-shadow: inset 0 2px 5px rgba(0,0,0,0.05);
+        }
+
+        .previous-operand {
+            color: var(--text-secondary);
+            font-size: 1rem;
+            min-height: 1.2rem;
+            margin-bottom: 5px;
+        }
+
+        .current-operand {
+            color: var(--text-primary);
+            font-size: 2.5rem;
+            font-weight: 700;
+        }
+
+        /* Keypad */
+        .keypad {
+            padding: 20px;
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            grid-template-rows: repeat(5, 1fr);
+            gap: 12px;
+            flex-grow: 1;
+        }
+
+        button.key {
+            border: none;
+            outline: none;
+            background: var(--btn-bg);
+            color: var(--text-primary);
+            font-size: 1.25rem;
+            font-weight: 600;
+            border-radius: 12px;
+            cursor: pointer;
+            box-shadow: var(--btn-shadow);
+            user-select: none;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        button.key:hover { background: var(--btn-hover); transform: translateY(-2px); }
+        button.key:active { background: var(--btn-active); transform: translateY(1px); }
+
+        /* Special Keys */
+        .key.operator { color: var(--operator-color); font-size: 1.5rem; }
+        .key.equals {
+            grid-column: span 2;
+            background: var(--accent-color);
+            color: var(--accent-text);
+            box-shadow: 0 4px 10px rgba(9, 132, 227, 0.3);
+        }
+        .key.equals:hover { background: var(--accent-hover); }
+        .key.clear { color: var(--danger-color); }
+
+        /* History Sidebar */
+        .history-panel {
+            background: var(--calc-bg);
+            backdrop-filter: blur(10px);
+            border-radius: 24px;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.15);
+            width: 300px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .history-header {
+            padding: 15px 20px;
+            border-bottom: 1px solid var(--history-border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: var(--text-primary);
+        }
+        
+        .history-title { font-weight: 600; }
+        
+        .trash-btn {
+            background: none;
+            border: none;
+            color: var(--danger-color);
+            cursor: pointer;
+            font-size: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .trash-btn:hover { text-decoration: underline; }
+
+        .history-list {
+            flex-grow: 1;
+            overflow-y: auto;
+            padding: 10px;
+        }
+
+        /* Custom Scrollbar */
+        .history-list::-webkit-scrollbar { width: 6px; }
+        .history-list::-webkit-scrollbar-thumb { background-color: rgba(0,0,0,0.2); border-radius: 4px; }
+
+        .history-item {
+            padding: 10px 15px;
+            margin-bottom: 8px;
+            border-radius: 8px;
+            cursor: pointer;
+            text-align: right;
+            border: 1px solid transparent;
+        }
+
+        .history-item:hover {
+            background: var(--btn-hover);
+            border-color: var(--accent-color);
+        }
+
+        .hist-eq {
+            display: block;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            margin-bottom: 4px;
+        }
+
+        .hist-res {
+            display: block;
+            font-size: 1.2rem;
+            color: var(--accent-color);
+            font-weight: 600;
+        }
+
+        .empty-history {
+            text-align: center;
+            padding: 40px 20px;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            font-style: italic;
+        }
+
+        /* Toast Notification */
+        .toast {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: var(--text-primary);
+            color: var(--bg-color); /* Inverted for contrast */
+            padding: 10px 20px;
+            border-radius: 50px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+            opacity: 0;
+            transition: all 0.4s ease;
+            z-index: 100;
+            font-size: 0.9rem;
+            pointer-events: none;
+        }
+        .toast.show {
+            transform: translateX(-50%) translateY(0);
+            opacity: 1;
+        }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .app-container {
+                flex-direction: column;
+                height: 100vh;
+                padding: 10px;
+                width: 100%;
+            }
+            .calculator {
+                max-width: 100%;
+                height: auto;
+                flex-grow: 2;
+            }
+            .history-panel {
+                width: 100%;
+                max-height: 150px; /* Collapsed state on mobile */
+                flex-grow: 0;
+            }
+            .keypad {
+                gap: 10px;
+            }
+            .current-operand {
+                font-size: 2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <!-- Calculator Unit -->
+    <div class="calculator">
+        <div class="calc-header">
+            <span class="app-title">Standard</span>
+            <div class="tools">
+                <button class="icon-btn" id="theme-toggle" title="Toggle Theme">
+                    <!-- Moon Icon (Default) -->
+                    <svg id="moon-icon" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+                    <!-- Sun Icon (Hidden by default logic) -->
+                    <svg id="sun-icon" style="display:none" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>
+                </button>
+            </div>
+        </div>
+
+        <div class="display">
+            <div class="previous-operand" id="previous-operand"></div>
+            <div class="current-operand" id="current-operand">0</div>
+        </div>
+
+        <div class="keypad">
+            <button class="key clear" data-action="clear">AC</button>
+            <button class="key clear" data-action="delete">DEL</button>
+            <button class="key operator" data-action="percent">%</button>
+            <button class="key operator" data-action="operation" data-value="/">÷</button>
+
+            <button class="key" data-number>7</button>
+            <button class="key" data-number>8</button>
+            <button class="key" data-number>9</button>
+            <button class="key operator" data-action="operation" data-value="*">×</button>
+
+            <button class="key" data-number>4</button>
+            <button class="key" data-number>5</button>
+            <button class="key" data-number>6</button>
+            <button class="key operator" data-action="operation" data-value="-">−</button>
+
+            <button class="key" data-number>1</button>
+            <button class="key" data-number>2</button>
+            <button class="key" data-number>3</button>
+            <button class="key operator" data-action="operation" data-value="+">+</button>
+
+            <button class="key" data-number>0</button>
+            <button class="key" data-action="decimal">.</button>
+            <button class="key equals" data-action="compute">=</button>
+        </div>
+    </div>
+
+    <!-- History Panel -->
+    <div class="history-panel">
+        <div class="history-header">
+            <span class="history-title">History Tape</span>
+            <button class="trash-btn" id="clear-history">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+                Clear
+            </button>
+        </div>
+        <div class="history-list" id="history-list">
+            <div class="empty-history">No calculations yet</div>
+        </div>
+    </div>
+</div>
+
+<div class="toast" id="toast">Action Successful</div>
+
+<script>
+    // 1. POINT TO YOUR BACKEND URL
+    const API_URL = 'http://localhost:3000';
+
+    // --- DOM Elements ---
+    const display = document.getElementById('current-operand');
+    const historyList = document.getElementById('history-list');
+
+    // --- State ---
+    let current = '0';
+    let previous = '';
+    let op = undefined;
+
+    // --- Helper: Update Screen ---
+    function updateDisplay() {
+        display.innerText = current;
+    }
+
+    // --- Helper: Send Data to Backend (THE CONNECTION) ---
+    async function calculate() {
+        if (!op || current === '' || previous === '') return;
+
+        // 2. PREPARE DATA TO SEND
+        const payload = {
+            num1: previous,
+            num2: current,
+            operation: op
+        };
+
+        try {
+            // 3. SEND REQUEST TO BACKEND
+            const response = await fetch(`${API_URL}/calculate`, {
+                method: 'POST',                 // We are sending data
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(payload)  // Convert JS object to JSON string
+            });
+
+            // 4. RECEIVE ANSWER FROM BACKEND
+            const data = await response.json();
+
+            if(data.result === 'Error') {
+                showToast("Cannot divide by zero");
+                return;
+            }
+
+            // 5. UPDATE FRONTEND
+            current = data.result.toString();
+            previous = '';
+            op = undefined;
+            updateDisplay();
+            loadHistory(); // Refresh history from server
+
+        } catch (error) {
+            console.error("Connection Error:", error);
+            showToast("Failed to connect to server");
+        }
+    }
+
+    // --- Load History from Backend ---
+    async function loadHistory() {
+        try {
+            const res = await fetch(`${API_URL}/history`);
+            const data = await res.json();
+            
+            historyList.innerHTML = ''; // Clear list
+            data.forEach(item => {
+                const div = document.createElement('div');
+                div.className = 'history-item';
+                div.innerHTML = `<span>${item.num1} ${item.operation} ${item.num2} = <b>${item.result}</b></span>`;
+                historyList.appendChild(div);
+            });
+        } catch (e) { console.log(e); }
+    }
+
+    // --- Standard Calculator Logic ---
+    function appendNumber(num) {
+        if (current === '0') current = '';
+        current += num;
+        updateDisplay();
+    }
+    function setOperator(operator) {
+        op = operator;
+        previous = current;
+        current = '';
+    }
+    function clearCalc() {
+        current = '0';
+        previous = '';
+        op = undefined;
+        updateDisplay();
+    }
+
+    // --- Button Listeners ---
+    document.querySelectorAll('[data-number]').forEach(b => b.addEventListener('click', () => appendNumber(b.innerText)));
+    document.querySelectorAll('[data-action="operation"]').forEach(b => b.addEventListener('click', () => setOperator(b.dataset.value)));
+    document.querySelector('[data-action="compute"]').addEventListener('click', calculate);
+    document.querySelector('[data-action="clear"]').addEventListener('click', clearCalc);
+
+    // Initialize
+    loadHistory(); // Load history on startup
+</script>
+</body>
+</html>
